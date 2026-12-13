@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FindIt AI — Smart Lost & Found</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="app-shell">
+
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-mark">⌕</div>
+            <div>
+                <div class="brand-name">FindIt <span>AI</span></div>
+                <div class="brand-sub">Smart Lost & Found</div>
+            </div>
+        </div>
+
+        <div class="side-label">Workspace</div>
+        <nav class="nav">
+            <button class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+                <span>⌂</span><span>Dashboard</span>
+            </button>
+            <button class="nav-item" data-page="lost" onclick="showPage('lost')">
+                <span>◈</span><span>Lost Items</span><b>{{ lost_count }}</b>
+            </button>
+            <button class="nav-item" data-page="found" onclick="showPage('found')">
+                <span>◇</span><span>Found Items</span><b>{{ found_count }}</b>
+            </button>
+            <button class="nav-item" data-page="matches" onclick="showPage('matches')">
+                <span>✦</span><span>AI Matches</span><b>{{ matches|length }}</b>
+            </button>
+            <button class="nav-item" onclick="toggleAIChat()">
+                <span>🤖</span><span>AI Assistant</span>
+            </button>
+            <button class="nav-item" data-page="reports" onclick="showPage('reports')">
+                <span>▤</span><span>My Reports</span>
+            </button>
+        </nav>
+
+        <div class="side-label">Communication</div>
+        <nav class="nav">
+            <button class="nav-item" data-page="messages" onclick="showPage('messages')">
+                <span>✉</span><span>Messages</span><b class="dot">2</b>
+            </button>
+            <button class="nav-item" data-page="notifications" onclick="showPage('notifications')">
+                <span>♢</span><span>Notifications</span><b class="dot">{{ unread_notifications }}</b>
+            </button>
+        </nav>
+
+        <div class="side-label">Account</div>
+        <nav class="nav">
+            <button class="nav-item" data-page="settings" onclick="showPage('settings')">
+                <span>⚙</span><span>Settings</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-help">
+            <div class="help-icon">✦</div>
+            <strong>Need help?</strong>
+            <p>Use AI matching to connect lost and found reports.</p>
+            <button onclick="showPage('settings'); openTab('help')">Help Center →</button>
+        </div>
+
+        <div class="profile-mini">
+            <div class="avatar">K</div>
+            <div>
+                <strong>Kavan</strong>
+                <span>Student account</span>
+            </div>
+            <button onclick="showPage('settings')" title="Open settings">⋮</button>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <button class="mobile-menu" onclick="toggleSidebar()">☰</button>
+            <div class="breadcrumbs">
+                <span>FindIt AI</span><i>/</i><strong id="pageTitle">Dashboard</strong>
+            </div>
+            <div class="top-actions">
+                <div class="global-search">
+                    <span>⌕</span>
+                    <input id="globalSearch" type="text" placeholder="Search items, locations..." onkeydown="handleSearch(event)">
+                    <kbd>Ctrl K</kbd>
+                </div>
+                <button class="icon-btn notification-btn" onclick="showPage('notifications')" title="Notifications">
+                    ♢<span></span>
+                </button>
+                <button class="profile-pill" onclick="showPage('settings')">
+                    <span class="avatar small">K</span>
+                    <span>Kavan</span>
+                    <span>⌄</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="content">
+
+            <!-- DASHBOARD -->
+            <section class="page active-page" id="page-dashboard">
+                <div class="hero">
+                    <div>
+                        <div class="eyebrow">SMART RECOVERY PLATFORM</div>
+                        <h1>Welcome back, Kavan <span>👋</span></h1>
+                        <p>Report, discover and reconnect lost belongings with smart matching.</p>
+                        <div class="hero-actions">
+                            <button class="primary-btn" onclick="openReport('lost')">+ Report Lost Item</button>
+                            <button class="secondary-btn" onclick="openReport('found')">Report Found Item</button>
+                        </div>
+                    </div>
+                    <div class="hero-art">
+                        <div class="orb orb-one"></div>
+                        <div class="orb orb-two"></div>
+                        <div class="hero-card-float">
+                            <span>✦</span>
+                            <div><strong>AI Match</strong><small>Wallet • 92%</small></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card blue">
+                        <div class="stat-top"><span>Lost items</span><i>↗</i></div>
+                        <strong>{{ lost_count }}</strong>
+                        <small>Currently reported lost</small>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-top"><span>Found items</span><i>↗</i></div>
+                        <strong>{{ found_count }}</strong>
+                        <small>Waiting for owners</small>
+                    </div>
+                    <div class="stat-card purple">
+                        <div class="stat-top"><span>AI matches</span><i>✦</i></div>
+                        <strong>{{ matches|length }}</strong>
+                        <small>Possible connections</small>
+                    </div>
+                    <div class="stat-card orange">
+                        <div class="stat-top"><span>Returned</span><i>✓</i></div>
+                        <strong>{{ returned_count }}</strong>
+                        <small>Items marked returned</small>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="panel large-panel">
+                        <div class="panel-head">
+                            <div>
+                                <div class="section-kicker">INTELLIGENT DISCOVERY</div>
+                                <h2>AI Possible Matches</h2>
+                            </div>
+                            <button class="link-btn" onclick="showPage('matches')">View all →</button>
+                        </div>
+
+                        {% if matches %}
+                            <div class="match-list">
+                                {% for item in matches[:4] %}
+                                <div class="match-row">
+                                    <div class="item-icon">{{ '▣' if 'wallet' in item.lost_item.lower() else '◉' }}</div>
+                                    <div class="match-info">
+                                        <strong>{{ item.lost_item }}</strong>
+                                        <span>Possible match with <b>{{ item.found_item }}</b> • {{ item.location }}</span>
+                                        <small>{{ item.reasons|join(' • ') }}</small>
+                                    </div>
+                                    <div class="match-score"><b>{{ item.score }}%</b><span>match</span></div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state compact">
+                                <div class="empty-icon">✦</div>
+                                <h3>No matches yet</h3>
+                                <p>Add a lost and a found report with similar details to see smart matches.</p>
+                                <button class="secondary-btn" onclick="openReport('lost')">Create a report</button>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="panel activity-panel">
+                        <div class="panel-head">
+                            <div>
+                                <div class="section-kicker">OVERVIEW</div>
+                                <h2>Activity</h2>
+                            </div>
+                        </div>
+                        <div class="timeline">
+                            <div class="timeline-item"><span class="timeline-dot blue-dot"></span><div><strong>Smart matching enabled</strong><small>FindIt AI compares item details.</small></div></div>
+                            <div class="timeline-item"><span class="timeline-dot green-dot"></span><div><strong>Safe verification</strong><small>Never share PINs or card numbers.</small></div></div>
+                            <div class="timeline-item"><span class="timeline-dot purple-dot"></span><div><strong>Owner-first approach</strong><small>Matches are suggestions, not automatic ownership claims.</small></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid bottom-grid">
+                    <div class="panel">
+                        <div class="panel-head">
+                            <div><div class="section-kicker">LATEST</div><h2>Recent Reports</h2></div>
+                            <button class="link-btn" onclick="showPage('reports')">Open reports →</button>
+                        </div>
+                        <div class="recent-list">
+                            {% for report in recent %}
+                            <div class="recent-row">
+                                <div class="item-icon small-icon">{{ 'L' if report.status == 'Lost' else ('F' if report.status == 'Found' else '✓') }}</div>
+                                <div><strong>{{ report.item_name }}</strong><span>{{ report.location }}</span></div>
+                                <span class="status {{ report.status|lower }}">{{ report.status }}</span>
+                            </div>
+                            {% else %}
+                            <div class="empty-state compact"><div class="empty-icon">◌</div><p>No reports yet.</p></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="panel how-panel">
+                        <div class="section-kicker">HOW IT WORKS</div>
+                        <h2>Recover in 3 steps</h2>
+                        <div class="steps">
+                            <div><b>1</b><span><strong>Report</strong><small>Add lost or found details.</small></span></div>
+                            <div><b>2</b><span><strong>Match</strong><small>FindIt compares relevant details.</small></span></div>
+                            <div><b>3</b><span><strong>Verify</strong><small>Use private details to confirm ownership.</small></span></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LOST -->
+            <section class="page" id="page-lost">
+                <div class="page-heading">
+                    <div><div class="section-kicker">YOUR DISCOVERY BOARD</div><h1>Lost Items</h1><p>Keep track of everything you have reported missing.</p></div>
+                    <button class="primary-btn" onclick="openReport('lost')">+ Report Lost Item</button>
+                </div>
+                <div class="filter-bar">
+                    <input class="table-search" id="lostSearch" placeholder="Search lost items..." oninput="filterCards('lostList', this.value)">
+                    <span class="filter-note">{{ lost_count }} lost item{{ '' if lost_count == 1 else 's' }}</span>
+                </div>
+                <div class="card-grid" id="lostList">
+                    {% for report in reports %}
+                        {% if report.status == 'Lost' %}
+                        <article class="item-card searchable-card">
+                            {% if report.image_path %}<img class="item-photo" src="{{ url_for('static', filename=report.image_path) }}" alt="{{ report.item_name }}">{% else %}<div class="card-icon lost-icon">◈</div>{% endif %}
+                            <div class="card-main">
+                                <div class="card-title"><h3>{{ report.item_name }}</h3><span class="status lost">Lost</span></div>
+                                <p>{{ report.description or 'No description added.' }}</p>
+                                <div class="meta-row"><span>▣ {{ report.item_type }}</span><span>⌖ {{ report.location }}</span></div>
+                                <small>{{ report.created_at }}</small>
+                            </div>
+                            <div class="card-actions">
+                                <button class="ghost-btn" onclick="confirmDelete({{ report.id }})">Delete</button>
+                            </div>
+                        </article>
+                        {% endif %}
+                    {% else %}
+                        <div class="empty-state"><div class="empty-icon">◈</div><h3>No lost items</h3><p>Your lost reports will appear here.</p></div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- FOUND -->
+            <section class="page" id="page-found">
+                <div class="page-heading">
+                    <div><div class="section-kicker">COMMUNITY FINDS</div><h1>Found Items</h1><p>Review items that have been reported as found.</p></div>
+                    <button class="primary-btn" onclick="openReport('found')">+ Report Found Item</button>
+                </div>
+                <div class="filter-bar">
+                    <input class="table-search" id="foundSearch" placeholder="Search found items..." oninput="filterCards('foundList', this.value)">
+                    <span class="filter-note">{{ found_count }} found item{{ '' if found_count == 1 else 's' }}</span>
+                </div>
+                <div class="card-grid" id="foundList">
+                    {% for report in reports %}
+                        {% if report.status == 'Found' %}
+                        <article class="item-card searchable-card">
+                            {% if report.image_path %}<img class="item-photo" src="{{ url_for('static', filename=report.image_path) }}" alt="{{ report.item_name }}">{% else %}<div class="card-icon found-icon">◇</div>{% endif %}
+                            <div class="card-main">
+                                <div class="card-title"><h3>{{ report.item_name }}</h3><span class="status found">Found</span></div>
+                                <p>{{ report.description or 'No description added.' }}</p>
+                                <div class="meta-row"><span>▣ {{ report.item_type }}</span><span>⌖ {{ report.location }}</span></div>
+                                <small>{{ report.created_at }}</small>
+                            </div>
+                            <div class="card-actions">
+                                <form action="{{ url_for('mark_returned', report_id=report.id) }}" method="POST"><button class="success-btn" type="submit">Mark returned</button></form>
+                            </div>
+                        </article>
+                        {% endif %}
+                    {% else %}
+                        <div class="empty-state"><div class="empty-icon">◇</div><h3>No found items</h3><p>Found reports will appear here.</p></div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- MATCHES -->
+            <section class="page" id="page-matches">
+                <div class="page-heading">
+                    <div><div class="section-kicker">SMART MATCHING ENGINE</div><h1>AI Matches</h1><p>Possible connections based on item name, type and location.</p></div>
+                    <div class="ai-badge">✦ Matching engine active</div>
+                </div>
+                <div class="notice"><span>ⓘ</span><div><strong>Important:</strong> AI matches are suggestions. Confirm ownership using private, non-sensitive details. Never share PINs, CVVs or full card numbers.</div></div>
+                <div class="match-page-grid">
+                    {% for item in matches %}
+                    <article class="match-detail">
+                        <div class="match-visual"><div>{{ item.score }}%</div><span>match</span></div>
+                        <div class="match-detail-body">
+                            <div class="match-photo-row">
+                                {% if item.lost_image %}<img src="{{ url_for('static', filename=item.lost_image) }}" alt="Lost item photo">{% endif %}
+                                {% if item.found_image %}<img src="{{ url_for('static', filename=item.found_image) }}" alt="Found item photo">{% endif %}
+                            </div>
+                            <span class="status found">Possible connection</span>
+                            <h3>{{ item.lost_item }} ↔ {{ item.found_item }}</h3>
+                            <p>Location: <b>{{ item.location }}</b></p>
+                            <div class="reason-chips">{% for reason in item.reasons %}<span>{{ reason }}</span>{% endfor %}</div>
+                            <button class="secondary-btn" onclick="openVerification()">Review & verify</button>
+                        </div>
+                    </article>
+                    {% else %}
+                    <div class="empty-state"><div class="empty-icon">✦</div><h3>No possible matches</h3><p>Once compatible lost and found reports exist, they will appear here.</p></div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- REPORTS -->
+            <section class="page" id="page-reports">
+                <div class="page-heading">
+                    <div><div class="section-kicker">ALL RECORDS</div><h1>My Reports</h1><p>A complete view of your lost and found activity.</p></div>
+                    <button class="secondary-btn" onclick="downloadReportData()">Export data</button>
+                </div>
+                <div class="panel table-panel">
+                    <div class="table-toolbar"><input class="table-search" placeholder="Search reports..." oninput="filterTable(this.value)"><span>{{ total_count }} total report{{ '' if total_count == 1 else 's' }}</span></div>
+                    <div class="table-wrap">
+                        <table id="reportsTable">
+                            <thead><tr><th>Item</th><th>Type</th><th>Location</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+                            <tbody>
+                            {% for report in reports %}
+                            <tr>
+                                <td><strong>{{ report.item_name }}</strong><small>{{ report.description or 'No description' }}</small></td>
+                                <td>{{ report.item_type }}</td>
+                                <td>⌖ {{ report.location }}</td>
+                                <td><span class="status {{ report.status|lower }}">{{ report.status }}</span></td>
+                                <td>{{ report.created_at }}</td>
+                                <td><button class="danger-link" onclick="confirmDelete({{ report.id }})">Delete</button></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="table-empty">No reports yet.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MESSAGES -->
+            <section class="page" id="page-messages">
+                <div class="page-heading"><div><div class="section-kicker">CONNECTIONS</div><h1>Messages</h1><p>Keep conversations about possible matches in one place.</p></div><button class="primary-btn" onclick="toast('Messaging is ready for the next feature step.')">+ New message</button></div>
+                <div class="message-layout">
+                    <div class="conversation-list">
+                        <div class="conversation active"><div class="avatar">A</div><div><strong>FindIt Support</strong><p>Welcome to FindIt AI!</p></div><time>Now</time></div>
+                        <div class="conversation"><div class="avatar purple">M</div><div><strong>Match review</strong><p>A possible wallet match needs verification.</p></div><time>2h</time></div>
+                        <div class="conversation"><div class="avatar green">C</div><div><strong>Community</strong><p>Stay safe when returning items.</p></div><time>1d</time></div>
+                    </div>
+                    <div class="chat-panel"><div class="chat-head"><div class="avatar">A</div><div><strong>FindIt Support</strong><span>Online help</span></div></div><div class="chat-body"><div class="bubble">Hi Kavan! 👋 Your FindIt AI workspace is ready.</div><div class="bubble">For ownership verification, use private details that are safe to share. Never ask for PINs or card numbers.</div></div><div class="chat-compose"><input placeholder="Type a message..." id="messageInput"><button onclick="sendDemoMessage()">Send</button></div></div>
+                </div>
+            </section>
+
+            <!-- NOTIFICATIONS -->
+            <section class="page" id="page-notifications">
+                <div class="page-heading"><div><div class="section-kicker">STAY UPDATED</div><h1>Notifications</h1><p>Important updates about reports and possible matches.</p></div><button class="secondary-btn" onclick="markNotificationsRead()">Mark all read</button></div>
+                <div class="notification-list" id="notificationList">
+                    {% for note in notifications %}
+                    <div class="notification {% if not note.is_read %}unread{% endif %}">
+                        <div class="notification-icon {% if note.notification_type == 'match' %}purple-bg{% else %}blue-bg{% endif %}">{% if note.notification_type == 'match' %}✦{% else %}⌁{% endif %}</div>
+                        <div><strong>{{ note.title }}</strong><p>{{ note.message }}</p><small>{{ note.created_at }}</small></div>
+                        {% if not note.is_read %}<span class="unread-dot"></span>{% endif %}
+                    </div>
+                    {% else %}
+                    <div class="empty-state"><div class="empty-icon">♢</div><h3>No notifications yet</h3><p>When a possible owner match is detected, you will see a notification here.</p></div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- SETTINGS -->
+            <section class="page" id="page-settings">
+                <div class="page-heading"><div><div class="section-kicker">PERSONALIZE YOUR WORKSPACE</div><h1>Settings</h1><p>Manage your profile, preferences and safety options.</p></div><button class="primary-btn" onclick="saveSettings()">Save changes</button></div>
+                <div class="settings-layout">
+                    <div class="settings-tabs">
+                        <button class="setting-tab active" onclick="openTab('profile')">👤 Profile</button>
+                        <button class="setting-tab" onclick="openTab('preferences')">◉ Preferences</button>
+                        <button class="setting-tab" onclick="openTab('privacy')">♢ Privacy & Safety</button>
+                        <button class="setting-tab" onclick="openTab('help')">? Help Center</button>
+                    </div>
+                    <div class="settings-content">
+                        <div class="setting-pane active" id="tab-profile">
+                            <h2>Profile</h2><p class="muted">Your basic FindIt AI account details.</p>
+                            <div class="profile-editor"><div class="big-avatar">K</div><div><h3>Kavan</h3><p>Student account</p><button class="secondary-btn" onclick="toast('Profile photo upload can be added later.')">Change photo</button></div></div>
+                            <label>Display name<input id="displayName" value="Kavan"></label>
+                            <label>Email<input id="email" value="student@example.com" type="email"></label>
+                        </div>
+                        <div class="setting-pane" id="tab-preferences">
+                            <h2>Preferences</h2><p class="muted">Choose how your dashboard behaves.</p>
+                            <div class="toggle-row"><div><strong>Dark mode</strong><span>Use a darker dashboard theme.</span></div><label class="switch"><input id="darkToggle" type="checkbox" onchange="toggleDarkMode()"><span></span></label></div>
+                            <div class="toggle-row"><div><strong>Match notifications</strong><span>Notify me when a possible match appears.</span></div><label class="switch"><input id="matchNotify" type="checkbox" checked><span></span></label></div>
+                            <div class="toggle-row"><div><strong>Weekly summary</strong><span>Show a weekly activity summary.</span></div><label class="switch"><input id="weeklySummary" type="checkbox" checked><span></span></label></div>
+                        </div>
+                        <div class="setting-pane" id="tab-privacy">
+                            <h2>Privacy & Safety</h2><p class="muted">Keep ownership verification safe.</p>
+                            <div class="safety-card"><span>✓</span><div><strong>Never share sensitive financial information</strong><p>FindIt AI does not need card numbers, CVV, PINs or banking passwords to verify a lost wallet.</p></div></div>
+                            <div class="safety-card"><span>✦</span><div><strong>Use private ownership clues</strong><p>Ask for safe details such as a unique wallet feature, approximate contents or where it was last seen.</p></div></div>
+                            <div class="safety-card"><span>◉</span><div><strong>AI suggestions are not proof</strong><p>A match score helps discover possibilities. A person or admin should confirm ownership.</p></div></div>
+                        </div>
+                        <div class="setting-pane" id="tab-help">
+                            <h2>Help Center</h2><p class="muted">Quick answers for your project.</p>
+                            <div class="faq"><button onclick="toggleFaq(this)">How does AI matching work? <span>+</span></button><div>It compares report details such as item name, type and location. In this demo, the matching engine is rule-based rather than a trained machine-learning model.</div></div>
+                            <div class="faq"><button onclick="toggleFaq(this)">How do I report an item? <span>+</span></button><div>Use the Report Lost Item or Report Found Item button and fill in the required details.</div></div>
+                            <div class="faq"><button onclick="toggleFaq(this)">What should I never share? <span>+</span></button><div>Never share passwords, PINs, CVVs, full card numbers or other sensitive financial credentials.</div></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+\n<!-- AI CHATBOT -->\n<button class="ai-chat-fab" id="aiChatFab" onclick="toggleAIChat()" title="Open FindIt AI Assistant">✦<span>AI</span></button>\n<div class="ai-chat-window" id="aiChatWindow" aria-hidden="true">\n  <div class="ai-chat-header">\n    <div class="ai-chat-title"><div class="ai-bot-avatar">✦</div><div><strong>FindIt AI Assistant</strong><small>Smart help • Private local assistant</small></div></div>\n    <button onclick="toggleAIChat()">×</button>\n  </div>\n  <div class="ai-chat-suggestions">\n    <button onclick="sendSuggestedChat('How do I report a lost item?')">Report item</button>\n    <button onclick="sendSuggestedChat('How does AI matching work?')">AI matching</button>\n    <button onclick="sendSuggestedChat('Is my data safe?')">Safety</button>\n  </div>\n  <div class="ai-chat-body" id="aiChatBody"></div>\n  <form class="ai-chat-input" onsubmit="sendAIChat(event)">\n    <input id="aiChatInput" autocomplete="off" placeholder="Ask about FindIt..." maxlength="500">\n    <button type="submit">➤</button>\n  </form>\n</div>\n\n<!-- REPORT MODAL -->
+<div class="modal" id="reportModal" onclick="closeOnBackdrop(event)">
+    <div class="modal-card">
+        <button class="modal-close" onclick="closeModal()">×</button>
+        <div class="modal-icon" id="modalIcon">◈</div>
+        <div class="section-kicker" id="modalKicker">NEW REPORT</div>
+        <h2 id="modalTitle">Report Lost Item</h2>
+        <p id="modalSubtitle">Tell us what you lost so FindIt AI can look for possible matches.</p>
+        <form id="reportForm" method="POST" action="/report-lost" enctype="multipart/form-data">
+            <div class="form-grid">
+                <label>Item name<input name="item_name" placeholder="e.g. Black wallet" required></label>
+                <label>Item type<input name="item_type" placeholder="e.g. Wallet" required></label>
+                <label class="full">Location<input name="location" placeholder="e.g. College library" required></label>
+                <label class="full">Description<textarea name="description" rows="4" placeholder="Add useful details that are safe to share..."></textarea></label>
+                <label>Your name<input name="reporter_name" placeholder="e.g. Kavan"></label>
+                <label>Email for notifications<input name="contact_email" type="email" placeholder="e.g. you@example.com"></label>
+                <label class="full photo-upload-label">Item photo<input id="itemPhoto" name="item_photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="previewItemPhoto(event)"><small>Upload a clear photo. Maximum 5 MB.</small></label>
+                <div class="photo-preview-wrap full" id="photoPreviewWrap" hidden><img id="photoPreview" alt="Selected item photo"><button type="button" class="ghost-btn" onclick="clearPhotoPreview()">Remove photo</button></div>
+            </div>
+            <div class="form-note">ⓘ Don't include PINs, CVVs, passwords or full card numbers.</div>
+            <button class="primary-btn full-btn" type="submit">Submit report →</button>
+        </form>
+    </div>
+</div>
+
+<!-- VERIFICATION MODAL -->
+<div class="modal" id="verificationModal" onclick="closeVerificationBackdrop(event)">
+    <div class="modal-card small-modal">
+        <button class="modal-close" onclick="closeVerification()">×</button>
+        <div class="modal-icon">✓</div>
+        <div class="section-kicker">SAFE VERIFICATION</div>
+        <h2>Review before contact</h2>
+        <p>Use private, non-sensitive details to confirm the item. A match score alone is not proof of ownership.</p>
+        <div class="verify-list">
+            <div>✓ Ask for a unique feature</div>
+            <div>✓ Confirm approximate last-seen location</div>
+            <div>✓ Confirm a non-sensitive item detail</div>
+            <div>× Never request PIN, CVV or full card number</div>
+        </div>
+        <button class="primary-btn full-btn" onclick="closeVerification(); toast('Verification checklist opened.')">Got it</button>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const pageNames = {
+    dashboard: "Dashboard", lost: "Lost Items", found: "Found Items",
+    matches: "AI Matches", reports: "My Reports", messages: "Messages",
+    notifications: "Notifications", settings: "Settings"
+};
+
+function showPage(page) {
+    document.querySelectorAll(".page").forEach(el => el.classList.remove("active-page"));
+    const target = document.getElementById("page-" + page);
+    if (target) target.classList.add("active-page");
+
+    document.querySelectorAll(".nav-item").forEach(el => {
+        el.classList.toggle("active", el.dataset.page === page);
+    });
+
+    document.getElementById("pageTitle").textContent = pageNames[page] || "Dashboard";
+    window.scrollTo({top: 0, behavior: "smooth"});
+    document.body.classList.remove("sidebar-open");
+}
+
+function toggleSidebar() {
+    document.body.classList.toggle("sidebar-open");
+}
+
+function openReport(type) {
+    const modal = document.getElementById("reportModal");
+    const form = document.getElementById("reportForm");
+    const title = document.getElementById("modalTitle");
+    const subtitle = document.getElementById("modalSubtitle");
+    const icon = document.getElementById("modalIcon");
+
+    if (type === "found") {
+        form.action = "/report-found";
+        title.textContent = "Report Found Item";
+        subtitle.textContent = "Add the details so FindIt AI can help locate the owner.";
+        icon.textContent = "◇";
+    } else {
+        form.action = "/report-lost";
+        title.textContent = "Report Lost Item";
+        subtitle.textContent = "Tell us what you lost so FindIt AI can look for possible matches.";
+        icon.textContent = "◈";
+    }
+
+    modal.classList.add("show");
+}
+
+function closeModal() {
+    document.getElementById("reportModal").classList.remove("show");
+}
+
+function closeOnBackdrop(event) {
+    if (event.target.id === "reportModal") closeModal();
+}
+
+function openVerification() {
+    document.getElementById("verificationModal").classList.add("show");
+}
+
+function closeVerification() {
+    document.getElementById("verificationModal").classList.remove("show");
+}
+
+function closeVerificationBackdrop(event) {
+    if (event.target.id === "verificationModal") closeVerification();
+}
+
+function filterCards(containerId, query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll("#" + containerId + " .searchable-card").forEach(card => {
+        card.style.display = card.innerText.toLowerCase().includes(q) ? "" : "none";
+    });
+}
+
+function filterTable(query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll("#reportsTable tbody tr").forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(q) ? "" : "none";
+    });
+}
+
+function handleSearch(event) {
+    if (event.key === "Enter") {
+        const q = document.getElementById("globalSearch").value.trim();
+        if (!q) return;
+        showPage("reports");
+        setTimeout(() => {
+            const search = document.querySelector("#page-reports .table-search");
+            search.value = q;
+            filterTable(q);
+        }, 50);
+    }
+}
+
+function confirmDelete(id) {
+    if (confirm("Delete this report? This cannot be undone.")) {
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = "/delete/" + id;
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+
+function openTab(tab) {
+    document.querySelectorAll(".setting-pane").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".setting-tab").forEach(el => el.classList.remove("active"));
+    document.getElementById("tab-" + tab).classList.add("active");
+    const tabs = document.querySelectorAll(".setting-tab");
+    const names = ["profile", "preferences", "privacy", "help"];
+    const index = names.indexOf(tab);
+    if (tabs[index]) tabs[index].classList.add("active");
+}
+
+function toggleFaq(button) {
+    const answer = button.nextElementSibling;
+    answer.classList.toggle("open");
+    button.querySelector("span").textContent = answer.classList.contains("open") ? "−" : "+";
+}
+
+function toggleDarkMode() {
+    document.body.classList.toggle("dark-mode", document.getElementById("darkToggle").checked);
+    localStorage.setItem("finditDark", document.getElementById("darkToggle").checked ? "1" : "0");
+}
+
+function saveSettings() {
+    localStorage.setItem("finditName", document.getElementById("displayName").value || "Kavan");
+    toast("Settings saved successfully.");
+}
+
+async function markNotificationsRead() {
+    try {
+        await fetch("/notifications/read", {method: "POST"});
+        document.querySelectorAll(".notification.unread").forEach(el => el.classList.remove("unread"));
+        document.querySelectorAll(".unread-dot").forEach(el => el.remove());
+        document.querySelectorAll(".dot").forEach(el => el.textContent = "0");
+        toast("All notifications marked as read.");
+    } catch (error) {
+        toast("Could not update notifications.");
+    }
+}
+
+function previewItemPhoto(event) {
+    const file = event.target.files[0];
+    const wrap = document.getElementById("photoPreviewWrap");
+    const img = document.getElementById("photoPreview");
+    if (!file) { clearPhotoPreview(); return; }
+    if (file.size > 5 * 1024 * 1024) {
+        toast("Photo must be smaller than 5 MB.");
+        event.target.value = "";
+        clearPhotoPreview();
+        return;
+    }
+    img.src = URL.createObjectURL(file);
+    wrap.hidden = false;
+}
+
+function clearPhotoPreview() {
+    const input = document.getElementById("itemPhoto");
+    const wrap = document.getElementById("photoPreviewWrap");
+    const img = document.getElementById("photoPreview");
+    if (input) input.value = "";
+    if (img) img.removeAttribute("src");
+    if (wrap) wrap.hidden = true;
+}
+
+function sendDemoMessage() {
+    const input = document.getElementById("messageInput");
+    if (!input.value.trim()) return;
+    const body = document.querySelector(".chat-body");
+    const bubble = document.createElement("div");
+    bubble.className = "bubble mine";
+    bubble.textContent = input.value.trim();
+    body.appendChild(bubble);
+    input.value = "";
+    body.scrollTop = body.scrollHeight;
+    toast("Demo message added.");
+}
+
+function downloadReportData() {
+    const rows = [...document.querySelectorAll("#reportsTable tbody tr")];
+    const csv = ["Item,Type,Location,Status,Created", ...rows.map(row => {
+        const cells = row.querySelectorAll("td");
+        if (cells.length < 5) return "";
+        return [...cells].slice(0,5).map(c => '"' + c.innerText.replace(/"/g, '""').replace(/\n/g, ' ') + '"').join(",");
+    }).filter(Boolean)].join("\n");
+    const blob = new Blob([csv], {type: "text/csv"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "findit-reports.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("Report data exported.");
+}
+
+function toast(message) {
+    const el = document.getElementById("toast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        document.getElementById("globalSearch").focus();
+    }
+    if (e.key === "Escape") {
+        closeModal();
+        closeVerification();
+    }
+});
+
+const AI_SESSION_KEY = "finditChatSession";
+let aiSessionId = localStorage.getItem(AI_SESSION_KEY) || crypto.randomUUID();
+localStorage.setItem(AI_SESSION_KEY, aiSessionId);
+
+function addAIMessage(sender, message) {
+    const body = document.getElementById("aiChatBody");
+    const bubble = document.createElement("div");
+    bubble.className = "ai-message " + (sender === "user" ? "user" : "assistant");
+    bubble.textContent = message;
+    body.appendChild(bubble);
+    body.scrollTop = body.scrollHeight;
+}
+
+async function loadAIChat() {
+    const body = document.getElementById("aiChatBody");
+    if (body.dataset.loaded) return;
+    body.dataset.loaded = "1";
+    try {
+        const res = await fetch("/api/chat/history?session_id=" + encodeURIComponent(aiSessionId));
+        const history = await res.json();
+        if (history.length) history.forEach(m => addAIMessage(m.sender, m.message));
+        else addAIMessage("assistant", "Hi! 👋 I’m FindIt AI Assistant. Ask me about reports, matches, notifications, safety or your dashboard.");
+    } catch (e) {
+        addAIMessage("assistant", "Hi! 👋 Ask me about your FindIt lost & found project.");
+    }
+}
+
+function toggleAIChat() {
+    const win = document.getElementById("aiChatWindow");
+    const open = win.classList.toggle("open");
+    win.setAttribute("aria-hidden", open ? "false" : "true");
+    if (open) {
+        loadAIChat();
+        setTimeout(() => document.getElementById("aiChatInput").focus(), 100);
+    }
+}
+
+function sendSuggestedChat(message) {
+    document.getElementById("aiChatInput").value = message;
+    document.getElementById("aiChatInput").focus();
+}
+
+async function sendAIChat(event) {
+    event.preventDefault();
+    const input = document.getElementById("aiChatInput");
+    const message = input.value.trim();
+    if (!message) return;
+    addAIMessage("user", message);
+    input.value = "";
+    try {
+        const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({message, session_id: aiSessionId})
+        });
+        const data = await res.json();
+        if (data.reply) addAIMessage("assistant", data.reply);
+        else addAIMessage("assistant", "Sorry, I could not process that message.");
+    } catch (error) {
+        addAIMessage("assistant", "The assistant is temporarily unavailable. Please try again.");
+    }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    const dark = localStorage.getItem("finditDark") === "1";
+    if (dark) {
+        document.body.classList.add("dark-mode");
+        document.getElementById("darkToggle").checked = true;
+    }
+    const savedName = localStorage.getItem("finditName");
+    if (savedName) document.getElementById("displayName").value = savedName;
+});
+</script>
+
+</body>
+</html>
